@@ -1,0 +1,11 @@
+.env
+credentials.yaml
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+playwright-state/
+screenshots/
+*.log

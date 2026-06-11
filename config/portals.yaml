@@ -1,0 +1,10 @@
+portals:
+  applyboard:
+    name: ApplyBoard
+    env_prefix: APPLYBOARD
+    login_url_env: APPLYBOARD_URL
+    email_env: APPLYBOARD_EMAIL
+    password_env: APPLYBOARD_PASSWORD
+    success_url_patterns:
+      - "www.applyboard.com/agent"
+      - "www.applyboard.com/applications"

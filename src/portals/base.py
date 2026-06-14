@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 
 from playwright.sync_api import Browser, BrowserContext, Page, Playwright
 
@@ -25,7 +26,9 @@ class LoginResult:
     final_url: str | None = None
     opened_urls: list[str] | None = None
     app_id: str | None = None
+    record_id: str | None = None
     requirements: dict | None = None
+    student_details: dict | None = None
 
 
 class BasePortal(ABC):
@@ -60,10 +63,33 @@ def create_browser_context(
     )
     context = browser.new_context(
         viewport={"width": 1280, "height": 800},
-        user_agent=(
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/120.0.0.0 Safari/537.36"
-        ),
+        user_agent=_DEFAULT_USER_AGENT,
     )
     return browser, context
+
+
+def create_persistent_browser_context(
+    playwright: Playwright,
+    user_data_dir: str,
+    *,
+    headless: bool = True,
+    slow_mo: int = 0,
+    channel: str = "chrome",
+) -> BrowserContext:
+    """Launch Chrome with a saved profile so cookies (e.g. trusted device) persist."""
+    Path(user_data_dir).mkdir(parents=True, exist_ok=True)
+    return playwright.chromium.launch_persistent_context(
+        user_data_dir=user_data_dir,
+        channel=channel,
+        headless=headless,
+        slow_mo=slow_mo,
+        viewport={"width": 1280, "height": 800},
+        user_agent=_DEFAULT_USER_AGENT,
+    )
+
+
+_DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/120.0.0.0 Safari/537.36"
+)

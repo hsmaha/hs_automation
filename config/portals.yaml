@@ -8,3 +8,23 @@ portals:
     success_url_patterns:
       - "www.applyboard.com/agent"
       - "www.applyboard.com/applications"
+
+  crizac:
+    name: Crizac
+    env_prefix: CRIZAC
+    login_url_env: CRIZAC_URL
+    email_env: CRIZAC_EMAIL
+    password_env: CRIZAC_PASSWORD
+    success_url_patterns:
+      - "crizac.com/dashboard"
+      - "crizac.com/agent"
+
+  bpp:
+    name: BPP
+    env_prefix: BPP
+    login_url_env: BPP_URL
+    email_env: BPP_EMAIL
+    password_env: BPP_PASSWORD
+    success_url_patterns:
+      - "partnerships.bppnorthamerica.com/application-pipeline"
+      - "partnerships.bppnorthamerica.com/agency-app-records"

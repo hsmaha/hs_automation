@@ -7,10 +7,24 @@ import time
 
 from playwright.sync_api import sync_playwright
 
-from src.config import get_applyboard_credentials, get_browser_settings
-from src.portals import ApplyBoardPortal, LoginResult, create_browser_context
+from src.config import (
+    get_applyboard_credentials,
+    get_browser_settings,
+    get_bpp_credentials,
+    get_crizac_credentials,
+    get_crizac_session_dir,
+)
+from src.portals import (
+    ApplyBoardPortal,
+    BppPortal,
+    CrizacPortal,
+    LoginResult,
+    create_browser_context,
+    create_persistent_browser_context,
+)
 
 APP_ID_PATTERN = re.compile(r"^\d{7}$")
+BPP_RECORD_ID_PATTERN = re.compile(r"^P-\d{7}$", re.I)
 
 
 def validate_app_id(app_id: str) -> str:
@@ -18,6 +32,13 @@ def validate_app_id(app_id: str) -> str:
     if not APP_ID_PATTERN.match(app_id):
         raise ValueError("app_id must be a 7-digit number (e.g. 5603417)")
     return app_id
+
+
+def validate_bpp_record_id(record_id: str) -> str:
+    record_id = record_id.strip().upper()
+    if not BPP_RECORD_ID_PATTERN.match(record_id):
+        raise ValueError("record_id must match format P-####### (e.g. P-0750935)")
+    return record_id
 
 
 def run_applyboard(
@@ -43,6 +64,75 @@ def run_applyboard(
 
         try:
             result = portal.login(page, app_id=app_id)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_crizac(*, keep_open: bool = False, bootstrap: bool = False) -> LoginResult:
+    credentials = get_crizac_credentials()
+    browser_settings = get_browser_settings()
+    portal = CrizacPortal(credentials)
+    session_dir = get_crizac_session_dir()
+
+    with sync_playwright() as playwright:
+        context = create_persistent_browser_context(
+            playwright,
+            str(session_dir),
+            headless=False if bootstrap else browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.pages[0] if context.pages else context.new_page()
+
+        try:
+            if bootstrap:
+                result = portal.bootstrap_session(page)
+            else:
+                result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+
+
+def run_bpp(*, record_id: str | None = None, keep_open: bool = False) -> LoginResult:
+    if record_id is not None:
+        record_id = validate_bpp_record_id(record_id)
+
+    credentials = get_bpp_credentials()
+    browser_settings = get_browser_settings()
+    portal = BppPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page, record_id=record_id)
 
             if result.success and keep_open and not browser_settings["headless"]:
                 print("\nBrowser session is open. Press Ctrl+C to close.")

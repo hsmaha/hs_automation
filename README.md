@@ -1,6 +1,6 @@
 # HS Automation
 
-Python automation for logging into university admission study portals (ApplyBoard, Crizac, and BPP). Includes a FastAPI HTTP server and a CLI for direct browser automation.
+Python automation for logging into university admission study portals (ApplyBoard, Crizac, BPP, MSM Unify, and Arden). Includes a FastAPI HTTP server and a CLI for direct browser automation.
 
 ## Requirements
 
@@ -72,6 +72,9 @@ The server listens on `http://0.0.0.0:8000` by default. Override with `API_HOST`
 | GET/POST | `/crizac/login` | Log in to Crizac |
 | GET/POST | `/bpp/login` | Log in to BPP |
 | GET/POST | `/bpp/record/{record_id}` | Log in to BPP and open a record (e.g. `P-0750935`) |
+| GET/POST | `/msm/login` | Log in to MSM Unify (requires a one-time bootstrap, see below) |
+| GET/POST | `/arden/login` | Log in to Arden University e:Vision (SITS) portal |
+| GET/POST | `/arden/open-applicant/{student_id}` | Log in, search My Applicants by student ID, and open the application |
 
 **Example — open an ApplyBoard application:**
 
@@ -86,6 +89,24 @@ curl -X POST http://localhost:8000/applyboard/open-application \
 ```bash
 curl http://localhost:8000/bpp/record/P-0750935
 ```
+
+**Example — open an Arden applicant by student ID:**
+
+```bash
+curl http://localhost:8000/arden/open-applicant/25209535
+```
+
+### MSM Unify — one-time bootstrap required
+
+MSM Unify gates sign-in behind a real Google reCAPTCHA v2 checkbox, which can't be solved by a script. Like Crizac's trusted-device flow, MSM uses a saved Chrome profile (`.sessions/msm-profile` by default):
+
+1. Run a bootstrap once with a visible browser so you can solve the captcha manually and submit (with "Remember me" checked):
+
+   ```bash
+   py -c "from src.service import run_msm; print(run_msm(bootstrap=True))"
+   ```
+
+2. After that, `GET/POST /msm/login` (and the CLI) reuse the saved session headlessly. If the saved session expires, `/msm/login` returns a failure asking you to re-run the bootstrap.
 
 ## CLI Usage
 
@@ -129,7 +150,9 @@ py -m src.main --list
 │       ├── base.py        # Base portal interface
 │       ├── applyboard.py  # ApplyBoard (Okta) login
 │       ├── crizac.py      # Crizac login
-│       └── bpp.py         # BPP login and record scraping
+│       ├── bpp.py         # BPP login and record scraping
+│       ├── msm.py         # MSM Unify login (reCAPTCHA bootstrap + saved session)
+│       └── arden.py       # Arden University e:Vision (SITS) login
 ├── .env                   # Credentials (gitignored)
 └── requirements.txt
 ```
@@ -138,6 +161,7 @@ py -m src.main --list
 
 - If login fails, check `screenshots/` for debug captures.
 - OAuth login URLs expire — grab a fresh link from ApplyBoard if the session URL stops working.
+- MSM Unify `/msm/login` failing with a reCAPTCHA message means the saved session expired — re-run the bootstrap (see MSM Unify section above).
 - The browser runs headless by default (`HEADLESS=true`). Set `HEADLESS=false` in `.env` if you want a visible Chrome window for debugging.
 - Requires Google Chrome installed (`BROWSER_CHANNEL=chrome` in `.env`).
 - On Windows, use `py` instead of `python` if `python` is not on your PATH. Both commands work once the virtual environment is activated.

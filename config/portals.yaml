@@ -28,3 +28,58 @@ portals:
     success_url_patterns:
       - "partnerships.bppnorthamerica.com/application-pipeline"
       - "partnerships.bppnorthamerica.com/agency-app-records"
+
+  msm:
+    name: MSM Unify
+    env_prefix: MSM
+    login_url_env: MSM_URL
+    email_env: MSM_EMAIL
+    password_env: MSM_PASSWORD
+    success_url_patterns:
+      - "app.msmunify.com"
+
+  arden:
+    name: Arden
+    env_prefix: ARDEN
+    login_url_env: ARDEN_URL
+    email_env: ARDEN_EMAIL
+    password_env: ARDEN_PASSWORD
+    success_url_patterns:
+      - "evision.arden.ac.uk/urd/sits.urd/run/siw_podlinks"
+
+  newcastle:
+    name: Newcastle
+    env_prefix: NEWCASTLE
+    login_url_env: NEWCASTLE_URL
+    email_env: NEWCASTLE_EMAIL
+    password_env: NEWCASTLE_PASSWORD
+    success_url_patterns:
+      - "uon.okta.com/app/UserHome"
+      - "uon.okta.com/enduser"
+
+  murdoch:
+    name: Murdoch
+    env_prefix: MURDOCH
+    login_url_env: MURDOCH_URL
+    email_env: MURDOCH_EMAIL
+    password_env: MURDOCH_PASSWORD
+    success_url_patterns:
+      - "myagentadmission.murdoch.edu.au"
+
+  into:
+    name: INTO
+    env_prefix: INTO
+    login_url_env: INTO_URL
+    email_env: INTO_EMAIL
+    password_env: INTO_PASSWORD
+    success_url_patterns:
+      - "partners.intoglobal.com"
+
+  adventus:
+    name: Adventus
+    env_prefix: ADVENTUS
+    login_url_env: ADVENTUS_URL
+    email_env: ADVENTUS_EMAIL
+    password_env: ADVENTUS_PASSWORD
+    success_url_patterns:
+      - "app.adventus.io/admin"

@@ -8,23 +8,37 @@ import time
 from playwright.sync_api import sync_playwright
 
 from src.config import (
+    get_adventus_credentials,
     get_applyboard_credentials,
+    get_arden_credentials,
     get_browser_settings,
     get_bpp_credentials,
     get_crizac_credentials,
     get_crizac_session_dir,
+    get_into_credentials,
+    get_msm_credentials,
+    get_msm_session_dir,
+    get_murdoch_credentials,
+    get_newcastle_credentials,
 )
 from src.portals import (
+    AdventusPortal,
     ApplyBoardPortal,
+    ArdenPortal,
     BppPortal,
     CrizacPortal,
+    IntoPortal,
     LoginResult,
+    MSMPortal,
+    MurdochPortal,
+    NewcastlePortal,
     create_browser_context,
     create_persistent_browser_context,
 )
 
 APP_ID_PATTERN = re.compile(r"^\d{7}$")
 BPP_RECORD_ID_PATTERN = re.compile(r"^P-\d{7}$", re.I)
+ARDEN_STUDENT_ID_PATTERN = re.compile(r"^\d{6,10}$")
 
 
 def validate_app_id(app_id: str) -> str:
@@ -39,6 +53,13 @@ def validate_bpp_record_id(record_id: str) -> str:
     if not BPP_RECORD_ID_PATTERN.match(record_id):
         raise ValueError("record_id must match format P-####### (e.g. P-0750935)")
     return record_id
+
+
+def validate_arden_student_id(student_id: str) -> str:
+    student_id = student_id.strip()
+    if not ARDEN_STUDENT_ID_PATTERN.match(student_id):
+        raise ValueError("student_id must be a 6-10 digit number (e.g. 25209535)")
+    return student_id
 
 
 def run_applyboard(
@@ -112,6 +133,199 @@ def run_crizac(*, keep_open: bool = False, bootstrap: bool = False) -> LoginResu
             return result
         finally:
             context.close()
+
+
+def run_msm(*, keep_open: bool = False, bootstrap: bool = False) -> LoginResult:
+    credentials = get_msm_credentials()
+    browser_settings = get_browser_settings()
+    portal = MSMPortal(credentials)
+    session_dir = get_msm_session_dir()
+
+    with sync_playwright() as playwright:
+        context = create_persistent_browser_context(
+            playwright,
+            str(session_dir),
+            headless=False if bootstrap else browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.pages[0] if context.pages else context.new_page()
+
+        try:
+            if bootstrap:
+                result = portal.bootstrap_session(page)
+            else:
+                result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+
+
+def run_arden(*, student_id: str | None = None, keep_open: bool = False) -> LoginResult:
+    if student_id is not None:
+        student_id = validate_arden_student_id(student_id)
+
+    credentials = get_arden_credentials()
+    browser_settings = get_browser_settings()
+    portal = ArdenPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page, student_id=student_id)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_newcastle(*, keep_open: bool = False) -> LoginResult:
+    credentials = get_newcastle_credentials()
+    browser_settings = get_browser_settings()
+    portal = NewcastlePortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_murdoch(*, keep_open: bool = False) -> LoginResult:
+    credentials = get_murdoch_credentials()
+    browser_settings = get_browser_settings()
+    portal = MurdochPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_into(*, keep_open: bool = False) -> LoginResult:
+    credentials = get_into_credentials()
+    browser_settings = get_browser_settings()
+    portal = IntoPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_adventus(*, keep_open: bool = False) -> LoginResult:
+    credentials = get_adventus_credentials()
+    browser_settings = get_browser_settings()
+    portal = AdventusPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
 
 
 def run_bpp(*, record_id: str | None = None, keep_open: bool = False) -> LoginResult:

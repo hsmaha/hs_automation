@@ -1,4 +1,4 @@
-"""HTTP API for triggering ApplyBoard, Crizac, and BPP automation."""
+"""HTTP API for triggering ApplyBoard, Crizac, BPP, and Adventus automation."""
 
 from __future__ import annotations
 
@@ -10,16 +10,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from src.service import (
+    run_adventus,
     run_applyboard,
+    run_arden,
     run_bpp,
     run_crizac,
+    run_into,
+    run_msm,
+    run_murdoch,
+    run_newcastle,
     validate_app_id,
+    validate_arden_student_id,
     validate_bpp_record_id,
 )
 
 app = FastAPI(
     title="HS Automation API",
-    description="Login to ApplyBoard, Crizac, and BPP agent portals.",
+    description="Login to ApplyBoard, Crizac, BPP, MSM Unify, Arden, Newcastle University, Murdoch University, INTO Global, and Adventus portals.",
     version="1.0.0",
 )
 
@@ -79,6 +86,60 @@ class BppLoginResponse(BaseModel):
     success: bool
     message: str
     final_url: Optional[str] = None
+
+
+class MsmLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class ArdenLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class NewcastleLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class MurdochLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class IntoLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class AdventusLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class ArdenApplicantRequest(BaseModel):
+    student_id: str = Field(
+        ...,
+        description="Arden student ID",
+        examples=["25209535"],
+    )
+
+
+class ArdenApplicantResponse(BaseModel):
+    success: bool
+    student_id: str
+    message: str
+    final_url: Optional[str] = None
+    applicant_url: Optional[str] = None
+    application_folder: Optional[str] = None
+    page_text: Optional[str] = None
 
 
 class BppStudentDetails(BaseModel):
@@ -203,6 +264,84 @@ def _crizac_login() -> CrizacLoginResponse:
     )
 
 
+@app.post("/newcastle/login", response_model=NewcastleLoginResponse)
+def newcastle_login_post() -> NewcastleLoginResponse:
+    return _newcastle_login()
+
+
+@app.get("/newcastle/login", response_model=NewcastleLoginResponse)
+def newcastle_login_get() -> NewcastleLoginResponse:
+    return _newcastle_login()
+
+
+def _newcastle_login() -> NewcastleLoginResponse:
+    try:
+        result = run_newcastle(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return NewcastleLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/murdoch/login", response_model=MurdochLoginResponse)
+def murdoch_login_post() -> MurdochLoginResponse:
+    return _murdoch_login()
+
+
+@app.get("/murdoch/login", response_model=MurdochLoginResponse)
+def murdoch_login_get() -> MurdochLoginResponse:
+    return _murdoch_login()
+
+
+def _murdoch_login() -> MurdochLoginResponse:
+    try:
+        result = run_murdoch(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return MurdochLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/into/login", response_model=IntoLoginResponse)
+def into_login_post() -> IntoLoginResponse:
+    return _into_login()
+
+
+@app.get("/into/login", response_model=IntoLoginResponse)
+def into_login_get() -> IntoLoginResponse:
+    return _into_login()
+
+
+def _into_login() -> IntoLoginResponse:
+    try:
+        result = run_into(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return IntoLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
 @app.post("/bpp/login", response_model=BppLoginResponse)
 def bpp_login_post() -> BppLoginResponse:
     return _bpp_login()
@@ -226,6 +365,95 @@ def _bpp_login() -> BppLoginResponse:
         success=True,
         message=result.message,
         final_url=result.final_url,
+    )
+
+
+@app.post("/msm/login", response_model=MsmLoginResponse)
+def msm_login_post() -> MsmLoginResponse:
+    return _msm_login()
+
+
+@app.get("/msm/login", response_model=MsmLoginResponse)
+def msm_login_get() -> MsmLoginResponse:
+    return _msm_login()
+
+
+def _msm_login() -> MsmLoginResponse:
+    try:
+        result = run_msm(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return MsmLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/arden/login", response_model=ArdenLoginResponse)
+def arden_login_post() -> ArdenLoginResponse:
+    return _arden_login()
+
+
+@app.get("/arden/login", response_model=ArdenLoginResponse)
+def arden_login_get() -> ArdenLoginResponse:
+    return _arden_login()
+
+
+def _arden_login() -> ArdenLoginResponse:
+    try:
+        result = run_arden(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return ArdenLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/arden/open-applicant", response_model=ArdenApplicantResponse)
+def arden_open_applicant_post(body: ArdenApplicantRequest) -> ArdenApplicantResponse:
+    return _arden_open_applicant(body.student_id)
+
+
+@app.get("/arden/open-applicant/{student_id}", response_model=ArdenApplicantResponse)
+def arden_open_applicant_get(student_id: str) -> ArdenApplicantResponse:
+    return _arden_open_applicant(student_id)
+
+
+def _arden_open_applicant(student_id: str) -> ArdenApplicantResponse:
+    try:
+        student_id = validate_arden_student_id(student_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        result = run_arden(student_id=student_id, keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    details = result.student_details or {}
+
+    return ArdenApplicantResponse(
+        success=True,
+        student_id=student_id,
+        message=result.message,
+        final_url=result.final_url,
+        applicant_url=result.opened_urls[0] if result.opened_urls else None,
+        application_folder=details.get("application_folder"),
+        page_text=details.get("page_text"),
     )
 
 
@@ -263,6 +491,32 @@ def _bpp_record(record_id: str) -> BppRecordResponse:
         message=result.message,
         pipeline_url=result.final_url,
         student=student,
+    )
+
+
+@app.post("/adventus/login", response_model=AdventusLoginResponse)
+def adventus_login_post() -> AdventusLoginResponse:
+    return _adventus_login()
+
+
+@app.get("/adventus/login", response_model=AdventusLoginResponse)
+def adventus_login_get() -> AdventusLoginResponse:
+    return _adventus_login()
+
+
+def _adventus_login() -> AdventusLoginResponse:
+    try:
+        result = run_adventus(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return AdventusLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
     )
 
 

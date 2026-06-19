@@ -8,9 +8,9 @@ import os
 import sys
 
 from src.portals import LoginResult
-from src.service import run_applyboard
+from src.service import run_applyboard, run_into, run_murdoch
 
-PORTAL_REGISTRY = {"applyboard": "applyboard"}
+PORTAL_REGISTRY = {"applyboard": "applyboard", "into": "into", "murdoch": "murdoch"}
 
 
 def print_result(result: LoginResult) -> None:
@@ -76,15 +76,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.headless:
         os.environ["HEADLESS"] = "true"
 
-    if args.portal != "applyboard":
-        print(f"Error: Only applyboard is supported currently.", file=sys.stderr)
-        return 1
-
     try:
-        result = run_applyboard(
-            app_id=args.app_id,
-            keep_open=not args.close,
-        )
+        if args.portal == "applyboard":
+            result = run_applyboard(
+                app_id=args.app_id,
+                keep_open=not args.close,
+            )
+        elif args.portal == "into":
+            result = run_into(keep_open=not args.close)
+        elif args.portal == "murdoch":
+            result = run_murdoch(keep_open=not args.close)
+        else:
+            print(f"Error: Portal '{args.portal}' is not supported.", file=sys.stderr)
+            return 1
+
         print_result(result)
         return 0 if result.success else 1
     except ValueError as exc:

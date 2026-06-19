@@ -8,10 +8,16 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
+from src.portals.adventus import load_adventus_credentials
 from src.portals.applyboard import load_applyboard_credentials
+from src.portals.arden import load_arden_credentials
 from src.portals.base import PortalCredentials
 from src.portals.bpp import load_bpp_credentials
 from src.portals.crizac import load_crizac_credentials
+from src.portals.into import load_into_credentials
+from src.portals.msm import load_msm_credentials
+from src.portals.murdoch import load_murdoch_credentials
+from src.portals.newcastle import load_newcastle_credentials
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -103,6 +109,152 @@ def get_crizac_session_dir() -> Path:
     if session_dir:
         return Path(session_dir)
     return PROJECT_ROOT / ".sessions" / "crizac-profile"
+
+
+def get_msm_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["msm"]
+
+    login_url = os.getenv("MSM_URL", "").strip()
+    email = os.getenv("MSM_EMAIL", "").strip()
+    password = os.getenv("MSM_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing MSM Unify credentials. Set MSM_URL, "
+            "MSM_EMAIL, and MSM_PASSWORD in .env"
+        )
+
+    return load_msm_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_msm_session_dir() -> Path:
+    load_env()
+    session_dir = os.getenv("MSM_SESSION_DIR", "").strip()
+    if session_dir:
+        return Path(session_dir)
+    return PROJECT_ROOT / ".sessions" / "msm-profile"
+
+
+def get_arden_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["arden"]
+
+    login_url = os.getenv("ARDEN_URL", "").strip()
+    email = os.getenv("ARDEN_EMAIL", "").strip()
+    password = os.getenv("ARDEN_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Arden credentials. Set ARDEN_URL, "
+            "ARDEN_EMAIL, and ARDEN_PASSWORD in .env"
+        )
+
+    return load_arden_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_murdoch_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["murdoch"]
+
+    login_url = os.getenv("MURDOCH_URL", "").strip()
+    email = os.getenv("MURDOCH_EMAIL", "").strip()
+    password = os.getenv("MURDOCH_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Murdoch credentials. Set MURDOCH_URL, "
+            "MURDOCH_EMAIL, and MURDOCH_PASSWORD in .env"
+        )
+
+    return load_murdoch_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_into_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["into"]
+
+    login_url = os.getenv("INTO_URL", "").strip()
+    email = os.getenv("INTO_EMAIL", "").strip()
+    password = os.getenv("INTO_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing INTO credentials. Set INTO_URL, "
+            "INTO_EMAIL, and INTO_PASSWORD in .env"
+        )
+
+    return load_into_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_newcastle_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["newcastle"]
+
+    login_url = os.getenv("NEWCASTLE_URL", "").strip()
+    email = os.getenv("NEWCASTLE_EMAIL", "").strip()
+    password = os.getenv("NEWCASTLE_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Newcastle credentials. Set NEWCASTLE_URL, "
+            "NEWCASTLE_EMAIL, and NEWCASTLE_PASSWORD in .env"
+        )
+
+    return load_newcastle_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_adventus_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["adventus"]
+
+    login_url = os.getenv("ADVENTUS_URL", "").strip()
+    email = os.getenv("ADVENTUS_EMAIL", "").strip()
+    password = os.getenv("ADVENTUS_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Adventus credentials. Set ADVENTUS_URL, "
+            "ADVENTUS_EMAIL, and ADVENTUS_PASSWORD in .env"
+        )
+
+    return load_adventus_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
 
 
 def get_browser_settings() -> dict:

@@ -15,18 +15,22 @@ from src.service import (
     run_arden,
     run_bpp,
     run_crizac,
+    run_gus,
     run_into,
     run_msm,
     run_murdoch,
     run_newcastle,
+    run_stmary,
+    run_studygroup,
     validate_app_id,
     validate_arden_student_id,
     validate_bpp_record_id,
+    validate_studygroup_student_id,
 )
 
 app = FastAPI(
     title="HS Automation API",
-    description="Login to ApplyBoard, Crizac, BPP, MSM Unify, Arden, Newcastle University, Murdoch University, INTO Global, and Adventus portals.",
+    description="Login to ApplyBoard, Crizac, BPP, MSM Unify, Arden, Newcastle University, Murdoch University, INTO Global, Adventus, GUS, St Mary's University, and Study Group portals.",
     version="1.0.0",
 )
 
@@ -122,6 +126,52 @@ class AdventusLoginResponse(BaseModel):
     success: bool
     message: str
     final_url: Optional[str] = None
+
+
+class GUSLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class StMaryLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class StudyGroupLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class StudyGroupApplicantRequest(BaseModel):
+    student_id: str = Field(
+        ...,
+        description="Study Group student ID",
+        examples=["2989861"],
+    )
+
+
+class StudyGroupStudentDetails(BaseModel):
+    full_name: Optional[str] = None
+    student_id: Optional[str] = None
+    nationality: Optional[str] = None
+    email: Optional[str] = None
+    phone_number: Optional[str] = None
+    application_id: Optional[str] = None
+    application_status: Optional[str] = None
+    page_url: Optional[str] = None
+    page_text: Optional[str] = None
+
+
+class StudyGroupApplicantResponse(BaseModel):
+    success: bool
+    student_id: str
+    message: str
+    final_url: Optional[str] = None
+    student: Optional[StudyGroupStudentDetails] = None
 
 
 class ArdenApplicantRequest(BaseModel):
@@ -517,6 +567,121 @@ def _adventus_login() -> AdventusLoginResponse:
         success=True,
         message=result.message,
         final_url=result.final_url,
+    )
+
+
+@app.post("/gus/login", response_model=GUSLoginResponse)
+def gus_login_post() -> GUSLoginResponse:
+    return _gus_login()
+
+
+@app.get("/gus/login", response_model=GUSLoginResponse)
+def gus_login_get() -> GUSLoginResponse:
+    return _gus_login()
+
+
+def _gus_login() -> GUSLoginResponse:
+    try:
+        result = run_gus(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return GUSLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/stmary/login", response_model=StMaryLoginResponse)
+def stmary_login_post() -> StMaryLoginResponse:
+    return _stmary_login()
+
+
+@app.get("/stmary/login", response_model=StMaryLoginResponse)
+def stmary_login_get() -> StMaryLoginResponse:
+    return _stmary_login()
+
+
+def _stmary_login() -> StMaryLoginResponse:
+    try:
+        result = run_stmary(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return StMaryLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/studygroup/login", response_model=StudyGroupLoginResponse)
+def studygroup_login_post() -> StudyGroupLoginResponse:
+    return _studygroup_login()
+
+
+@app.get("/studygroup/login", response_model=StudyGroupLoginResponse)
+def studygroup_login_get() -> StudyGroupLoginResponse:
+    return _studygroup_login()
+
+
+def _studygroup_login() -> StudyGroupLoginResponse:
+    try:
+        result = run_studygroup(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return StudyGroupLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/studygroup/open-applicant", response_model=StudyGroupApplicantResponse)
+def studygroup_open_applicant_post(body: StudyGroupApplicantRequest) -> StudyGroupApplicantResponse:
+    return _studygroup_open_applicant(body.student_id)
+
+
+@app.get("/studygroup/open-applicant/{student_id}", response_model=StudyGroupApplicantResponse)
+def studygroup_open_applicant_get(student_id: str) -> StudyGroupApplicantResponse:
+    return _studygroup_open_applicant(student_id)
+
+
+def _studygroup_open_applicant(student_id: str) -> StudyGroupApplicantResponse:
+    try:
+        student_id = validate_studygroup_student_id(student_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        result = run_studygroup(app_id=student_id, keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    student = None
+    if result.student_details:
+        student = StudyGroupStudentDetails(**result.student_details)
+
+    return StudyGroupApplicantResponse(
+        success=True,
+        student_id=student_id,
+        message=result.message,
+        final_url=result.final_url,
+        student=student,
     )
 
 

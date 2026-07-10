@@ -15,11 +15,15 @@ from src.config import (
     get_bpp_credentials,
     get_crizac_credentials,
     get_crizac_session_dir,
+    get_gus_credentials,
+    get_gus_session_dir,
     get_into_credentials,
     get_msm_credentials,
     get_msm_session_dir,
     get_murdoch_credentials,
     get_newcastle_credentials,
+    get_stmary_credentials,
+    get_studygroup_credentials,
 )
 from src.portals import (
     AdventusPortal,
@@ -27,11 +31,14 @@ from src.portals import (
     ArdenPortal,
     BppPortal,
     CrizacPortal,
+    GUSPortal,
     IntoPortal,
     LoginResult,
     MSMPortal,
     MurdochPortal,
     NewcastlePortal,
+    StMaryPortal,
+    StudyGroupPortal,
     create_browser_context,
     create_persistent_browser_context,
 )
@@ -39,6 +46,7 @@ from src.portals import (
 APP_ID_PATTERN = re.compile(r"^\d{7}$")
 BPP_RECORD_ID_PATTERN = re.compile(r"^P-\d{7}$", re.I)
 ARDEN_STUDENT_ID_PATTERN = re.compile(r"^\d{6,10}$")
+STUDYGROUP_STUDENT_ID_PATTERN = re.compile(r"^\d{6,10}$")
 
 
 def validate_app_id(app_id: str) -> str:
@@ -59,6 +67,13 @@ def validate_arden_student_id(student_id: str) -> str:
     student_id = student_id.strip()
     if not ARDEN_STUDENT_ID_PATTERN.match(student_id):
         raise ValueError("student_id must be a 6-10 digit number (e.g. 25209535)")
+    return student_id
+
+
+def validate_studygroup_student_id(student_id: str) -> str:
+    student_id = student_id.strip()
+    if not STUDYGROUP_STUDENT_ID_PATTERN.match(student_id):
+        raise ValueError("student_id must be a 6-10 digit number (e.g. 2989861)")
     return student_id
 
 
@@ -156,6 +171,38 @@ def run_msm(*, keep_open: bool = False, bootstrap: bool = False) -> LoginResult:
                 result = portal.bootstrap_session(page)
             else:
                 result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+
+
+def run_gus(*, keep_open: bool = False, bootstrap: bool = False) -> LoginResult:
+    credentials = get_gus_credentials()
+    browser_settings = get_browser_settings()
+    portal = GUSPortal(credentials)
+    session_dir = get_gus_session_dir()
+
+    with sync_playwright() as playwright:
+        context = create_persistent_browser_context(
+            playwright,
+            str(session_dir),
+            headless=False if bootstrap else browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.pages[0] if context.pages else context.new_page()
+
+        try:
+            result = portal.login(page)
 
             if result.success and keep_open and not browser_settings["headless"]:
                 print("\nBrowser session is open. Press Ctrl+C to close.")
@@ -328,6 +375,37 @@ def run_adventus(*, keep_open: bool = False) -> LoginResult:
             browser.close()
 
 
+def run_stmary(*, keep_open: bool = False) -> LoginResult:
+    credentials = get_stmary_credentials()
+    browser_settings = get_browser_settings()
+    portal = StMaryPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
 def run_bpp(*, record_id: str | None = None, keep_open: bool = False) -> LoginResult:
     if record_id is not None:
         record_id = validate_bpp_record_id(record_id)
@@ -347,6 +425,40 @@ def run_bpp(*, record_id: str | None = None, keep_open: bool = False) -> LoginRe
 
         try:
             result = portal.login(page, record_id=record_id)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_studygroup(*, app_id: str | None = None, keep_open: bool = False) -> LoginResult:
+    if app_id is not None:
+        app_id = validate_studygroup_student_id(app_id)
+
+    credentials = get_studygroup_credentials()
+    browser_settings = get_browser_settings()
+    portal = StudyGroupPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page, app_id=app_id)
 
             if result.success and keep_open and not browser_settings["headless"]:
                 print("\nBrowser session is open. Press Ctrl+C to close.")

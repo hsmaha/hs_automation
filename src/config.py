@@ -14,10 +14,13 @@ from src.portals.arden import load_arden_credentials
 from src.portals.base import PortalCredentials
 from src.portals.bpp import load_bpp_credentials
 from src.portals.crizac import load_crizac_credentials
+from src.portals.gus import load_gus_credentials
 from src.portals.into import load_into_credentials
 from src.portals.msm import load_msm_credentials
 from src.portals.murdoch import load_murdoch_credentials
 from src.portals.newcastle import load_newcastle_credentials
+from src.portals.stmary import load_stmary_credentials
+from src.portals.studygroup import load_studygroup_credentials
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -250,6 +253,82 @@ def get_adventus_credentials() -> PortalCredentials:
         )
 
     return load_adventus_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_gus_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["gus"]
+
+    login_url = os.getenv("GUS_URL", "").strip()
+    email = os.getenv("GUS_EMAIL", "").strip()
+    password = os.getenv("GUS_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing GUS credentials. Set GUS_URL, GUS_EMAIL, and GUS_PASSWORD in .env"
+        )
+
+    return load_gus_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_gus_session_dir() -> Path:
+    load_env()
+    session_dir = os.getenv("GUS_SESSION_DIR", "").strip()
+    if session_dir:
+        return Path(session_dir)
+    return PROJECT_ROOT / ".sessions" / "gus-profile"
+
+
+def get_stmary_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["stmary"]
+
+    login_url = os.getenv("STMARY_URL", "").strip()
+    email = os.getenv("STMARY_EMAIL", "").strip()
+    password = os.getenv("STMARY_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing St Mary's credentials. Set STMARY_URL, "
+            "STMARY_EMAIL, and STMARY_PASSWORD in .env"
+        )
+
+    return load_stmary_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_studygroup_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["studygroup"]
+
+    login_url = os.getenv("STUDYGROUP_URL", "").strip()
+    email = os.getenv("STUDYGROUP_EMAIL", "").strip()
+    password = os.getenv("STUDYGROUP_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Study Group credentials. Set STUDYGROUP_URL, "
+            "STUDYGROUP_EMAIL, and STUDYGROUP_PASSWORD in .env"
+        )
+
+    return load_studygroup_credentials(
         login_url=login_url,
         email=email,
         password=password,

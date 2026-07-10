@@ -83,3 +83,31 @@ portals:
     password_env: ADVENTUS_PASSWORD
     success_url_patterns:
       - "app.adventus.io/admin"
+
+  gus:
+    name: GUS
+    env_prefix: GUS
+    login_url_env: GUS_URL
+    email_env: GUS_EMAIL
+    password_env: GUS_PASSWORD
+    success_url_patterns:
+      - "iapro.my.site.com/agentportals/s/my-applications"
+      - "iapro.my.site.com/agentportals/s/"
+
+  stmary:
+    name: St Mary's
+    env_prefix: STMARY
+    login_url_env: STMARY_URL
+    email_env: STMARY_EMAIL
+    password_env: STMARY_PASSWORD
+    success_url_patterns:
+      - "evision.stmarys.ac.uk/urd/sits.urd/run/"
+
+  studygroup:
+    name: Study Group
+    env_prefix: STUDYGROUP
+    login_url_env: STUDYGROUP_URL
+    email_env: STUDYGROUP_EMAIL
+    password_env: STUDYGROUP_PASSWORD
+    success_url_patterns:
+      - "agent.studygroup.com/s/"

@@ -9,4 +9,5 @@ venv/
 playwright-state/
 .sessions/
 screenshots/
+downloads/
 *.log

@@ -65,6 +65,9 @@ class ApplyBoardLocators:
     REQUIREMENTS_TAB = 'role=tab[name="Requirements"]'
     PENDING_ICON = 'svg[aria-label="To be completed by applicant"]'
     IN_REVIEW_ICON = 'svg[aria-label="In review by ApplyBoard"]'
+    # Always rendered on the Requirements tab, regardless of whether any
+    # status bucket (Pending/Approved/Rejected/In Review) has items.
+    REQUIREMENTS_FILTERS_BUTTON = 'button:has-text("Filters")'
 
     AUTHENTICATED_URL = re.compile(
         r"https://(www\.)?applyboard\.com(?!/oauth)",
@@ -300,7 +303,10 @@ class ApplyBoardPortal(BasePortal):
             timeout=self.TIMEOUT_MS,
         )
         page.wait_for_load_state("domcontentloaded", timeout=self.TIMEOUT_MS)
-        page.get_by_role("button", name=re.compile(r"Pending\s*\(", re.I)).first.wait_for(
+        # Not every application has pending requirements (e.g. all items are
+        # Rejected/In Review), so a "Pending (N)" header may never render.
+        # The Filters button is present regardless of which buckets have items.
+        page.locator(loc.REQUIREMENTS_FILTERS_BUTTON).first.wait_for(
             state="visible",
             timeout=self.TIMEOUT_MS,
         )
@@ -310,10 +316,15 @@ class ApplyBoardPortal(BasePortal):
         """Scrape pending and in-review requirement names from the Requirements tab."""
         loc = ApplyBoardLocators
 
-        page.locator(loc.PENDING_ICON).or_(page.locator(loc.IN_REVIEW_ICON)).first.wait_for(
-            state="visible",
-            timeout=self.TIMEOUT_MS,
-        )
+        try:
+            page.locator(loc.PENDING_ICON).or_(page.locator(loc.IN_REVIEW_ICON)).first.wait_for(
+                state="visible",
+                timeout=10_000,
+            )
+        except PlaywrightTimeoutError:
+            # Neither bucket has items (e.g. everything is Approved/Rejected) —
+            # that's a valid state, not a failure.
+            pass
 
         return page.evaluate(
             """() => {

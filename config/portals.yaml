@@ -84,6 +84,15 @@ portals:
     success_url_patterns:
       - "app.adventus.io/admin"
 
+  globalacademia:
+    name: Global Academia
+    env_prefix: GLOBALACADEMIA
+    login_url_env: GLOBALACADEMIA_URL
+    email_env: GLOBALACADEMIA_EMAIL
+    password_env: GLOBALACADEMIA_PASSWORD
+    success_url_patterns:
+      - "globalacademia.my.site.com/agency/s/"
+
   gus:
     name: GUS
     env_prefix: GUS
@@ -111,3 +120,12 @@ portals:
     password_env: STUDYGROUP_PASSWORD
     success_url_patterns:
       - "agent.studygroup.com/s/"
+
+  univive:
+    name: Univive
+    env_prefix: UNIVIVE
+    login_url_env: UNIVIVE_URL
+    email_env: UNIVIVE_EMAIL
+    password_env: UNIVIVE_PASSWORD
+    success_url_patterns:
+      - "agent-portal.univive.com/agent"

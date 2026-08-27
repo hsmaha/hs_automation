@@ -15,6 +15,7 @@ from src.config import (
     get_bpp_credentials,
     get_crizac_credentials,
     get_crizac_session_dir,
+    get_globalacademia_credentials,
     get_gus_credentials,
     get_gus_session_dir,
     get_into_credentials,
@@ -24,6 +25,7 @@ from src.config import (
     get_newcastle_credentials,
     get_stmary_credentials,
     get_studygroup_credentials,
+    get_univive_credentials,
 )
 from src.portals import (
     AdventusPortal,
@@ -31,6 +33,7 @@ from src.portals import (
     ArdenPortal,
     BppPortal,
     CrizacPortal,
+    GlobalAcademiaPortal,
     GUSPortal,
     IntoPortal,
     LoginResult,
@@ -39,6 +42,7 @@ from src.portals import (
     NewcastlePortal,
     StMaryPortal,
     StudyGroupPortal,
+    UnivivePortal,
     create_browser_context,
     create_persistent_browser_context,
 )
@@ -47,6 +51,8 @@ APP_ID_PATTERN = re.compile(r"^\d{7}$")
 BPP_RECORD_ID_PATTERN = re.compile(r"^P-\d{7}$", re.I)
 ARDEN_STUDENT_ID_PATTERN = re.compile(r"^\d{6,10}$")
 STUDYGROUP_STUDENT_ID_PATTERN = re.compile(r"^\d{6,10}$")
+GLOBALACADEMIA_APP_ID_PATTERN = re.compile(r"^APP-\d{5,10}$", re.I)
+UNIVIVE_REF_ID_PATTERN = re.compile(r"^\d{6,10}$")
 
 
 def validate_app_id(app_id: str) -> str:
@@ -75,6 +81,20 @@ def validate_studygroup_student_id(student_id: str) -> str:
     if not STUDYGROUP_STUDENT_ID_PATTERN.match(student_id):
         raise ValueError("student_id must be a 6-10 digit number (e.g. 2989861)")
     return student_id
+
+
+def validate_globalacademia_app_id(app_id: str) -> str:
+    app_id = app_id.strip().upper()
+    if not GLOBALACADEMIA_APP_ID_PATTERN.match(app_id):
+        raise ValueError("app_id must match format APP-####### (e.g. APP-00000786)")
+    return app_id
+
+
+def validate_univive_ref_id(ref_id: str) -> str:
+    ref_id = ref_id.strip()
+    if not UNIVIVE_REF_ID_PATTERN.match(ref_id):
+        raise ValueError("ref_id must be a 6-10 digit number (e.g. 1211861)")
+    return ref_id
 
 
 def run_applyboard(
@@ -215,6 +235,44 @@ def run_gus(*, keep_open: bool = False, bootstrap: bool = False) -> LoginResult:
             return result
         finally:
             context.close()
+
+
+def run_globalacademia(
+    *,
+    app_id: str | None = None,
+    keep_open: bool = False,
+) -> LoginResult:
+    if app_id is not None:
+        app_id = validate_globalacademia_app_id(app_id)
+
+    credentials = get_globalacademia_credentials()
+    browser_settings = get_browser_settings()
+    portal = GlobalAcademiaPortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page, app_id=app_id)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
 
 
 def run_arden(*, student_id: str | None = None, keep_open: bool = False) -> LoginResult:
@@ -459,6 +517,40 @@ def run_studygroup(*, app_id: str | None = None, keep_open: bool = False) -> Log
 
         try:
             result = portal.login(page, app_id=app_id)
+
+            if result.success and keep_open and not browser_settings["headless"]:
+                print("\nBrowser session is open. Press Ctrl+C to close.")
+                try:
+                    while True:
+                        time.sleep(1)
+                except KeyboardInterrupt:
+                    print("\nClosing browser...")
+
+            return result
+        finally:
+            context.close()
+            browser.close()
+
+
+def run_univive(*, ref_id: str | None = None, keep_open: bool = False) -> LoginResult:
+    if ref_id is not None:
+        ref_id = validate_univive_ref_id(ref_id)
+
+    credentials = get_univive_credentials()
+    browser_settings = get_browser_settings()
+    portal = UnivivePortal(credentials)
+
+    with sync_playwright() as playwright:
+        browser, context = create_browser_context(
+            playwright,
+            headless=browser_settings["headless"],
+            slow_mo=browser_settings["slow_mo"],
+            channel=browser_settings["channel"],
+        )
+        page = context.new_page()
+
+        try:
+            result = portal.login(page, ref_id=ref_id)
 
             if result.success and keep_open and not browser_settings["headless"]:
                 print("\nBrowser session is open. Press Ctrl+C to close.")

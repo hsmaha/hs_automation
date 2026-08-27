@@ -12,6 +12,7 @@ from .base import (
 )
 from .bpp import BppPortal, load_bpp_credentials
 from .crizac import CrizacPortal, load_crizac_credentials
+from .globalacademia import GlobalAcademiaPortal, load_globalacademia_credentials
 from .gus import GUSPortal, load_gus_credentials
 from .into import IntoPortal, load_into_credentials
 from .msm import MSMPortal, load_msm_credentials
@@ -19,6 +20,7 @@ from .murdoch import MurdochPortal, load_murdoch_credentials
 from .newcastle import NewcastlePortal, load_newcastle_credentials
 from .stmary import StMaryPortal, load_stmary_credentials
 from .studygroup import StudyGroupPortal, load_studygroup_credentials
+from .univive import UnivivePortal, load_univive_credentials
 
 __all__ = [
     "AdventusPortal",
@@ -28,6 +30,7 @@ __all__ = [
     "BppPortal",
     "CrizacPortal",
     "GUSPortal",
+    "GlobalAcademiaPortal",
     "IntoPortal",
     "LoginResult",
     "MSMPortal",
@@ -36,6 +39,7 @@ __all__ = [
     "PortalCredentials",
     "StMaryPortal",
     "StudyGroupPortal",
+    "UnivivePortal",
     "create_browser_context",
     "create_persistent_browser_context",
     "load_adventus_credentials",
@@ -43,6 +47,7 @@ __all__ = [
     "load_arden_credentials",
     "load_bpp_credentials",
     "load_crizac_credentials",
+    "load_globalacademia_credentials",
     "load_gus_credentials",
     "load_into_credentials",
     "load_msm_credentials",
@@ -50,4 +55,5 @@ __all__ = [
     "load_newcastle_credentials",
     "load_stmary_credentials",
     "load_studygroup_credentials",
+    "load_univive_credentials",
 ]

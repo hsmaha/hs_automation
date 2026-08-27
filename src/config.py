@@ -14,6 +14,7 @@ from src.portals.arden import load_arden_credentials
 from src.portals.base import PortalCredentials
 from src.portals.bpp import load_bpp_credentials
 from src.portals.crizac import load_crizac_credentials
+from src.portals.globalacademia import load_globalacademia_credentials
 from src.portals.gus import load_gus_credentials
 from src.portals.into import load_into_credentials
 from src.portals.msm import load_msm_credentials
@@ -21,6 +22,7 @@ from src.portals.murdoch import load_murdoch_credentials
 from src.portals.newcastle import load_newcastle_credentials
 from src.portals.stmary import load_stmary_credentials
 from src.portals.studygroup import load_studygroup_credentials
+from src.portals.univive import load_univive_credentials
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -260,6 +262,29 @@ def get_adventus_credentials() -> PortalCredentials:
     )
 
 
+def get_globalacademia_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["globalacademia"]
+
+    login_url = os.getenv("GLOBALACADEMIA_URL", "").strip()
+    email = os.getenv("GLOBALACADEMIA_EMAIL", "").strip()
+    password = os.getenv("GLOBALACADEMIA_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Global Academia credentials. Set GLOBALACADEMIA_URL, "
+            "GLOBALACADEMIA_EMAIL, and GLOBALACADEMIA_PASSWORD in .env"
+        )
+
+    return load_globalacademia_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
 def get_gus_credentials() -> PortalCredentials:
     load_env()
     config = load_portal_config()
@@ -329,6 +354,29 @@ def get_studygroup_credentials() -> PortalCredentials:
         )
 
     return load_studygroup_credentials(
+        login_url=login_url,
+        email=email,
+        password=password,
+        success_url_patterns=portal.get("success_url_patterns"),
+    )
+
+
+def get_univive_credentials() -> PortalCredentials:
+    load_env()
+    config = load_portal_config()
+    portal = config["portals"]["univive"]
+
+    login_url = os.getenv("UNIVIVE_URL", "").strip()
+    email = os.getenv("UNIVIVE_EMAIL", "").strip()
+    password = os.getenv("UNIVIVE_PASSWORD", "").strip()
+
+    if not all([login_url, email, password]):
+        raise ValueError(
+            "Missing Univive credentials. Set UNIVIVE_URL, "
+            "UNIVIVE_EMAIL, and UNIVIVE_PASSWORD in .env"
+        )
+
+    return load_univive_credentials(
         login_url=login_url,
         email=email,
         password=password,

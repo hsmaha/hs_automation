@@ -15,6 +15,7 @@ from src.service import (
     run_arden,
     run_bpp,
     run_crizac,
+    run_globalacademia,
     run_gus,
     run_into,
     run_msm,
@@ -22,15 +23,18 @@ from src.service import (
     run_newcastle,
     run_stmary,
     run_studygroup,
+    run_univive,
     validate_app_id,
     validate_arden_student_id,
     validate_bpp_record_id,
+    validate_globalacademia_app_id,
     validate_studygroup_student_id,
+    validate_univive_ref_id,
 )
 
 app = FastAPI(
     title="HS Automation API",
-    description="Login to ApplyBoard, Crizac, BPP, MSM Unify, Arden, Newcastle University, Murdoch University, INTO Global, Adventus, GUS, St Mary's University, and Study Group portals.",
+    description="Login to ApplyBoard, Crizac, BPP, MSM Unify, Arden, Newcastle University, Murdoch University, INTO Global, Adventus, GUS, St Mary's University, Study Group, and Global Academia portals.",
     version="1.0.0",
 )
 
@@ -134,6 +138,40 @@ class GUSLoginResponse(BaseModel):
     final_url: Optional[str] = None
 
 
+class GlobalAcademiaLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class GlobalAcademiaApplicationRequest(BaseModel):
+    app_id: str = Field(
+        ...,
+        description="Global Academia application ID",
+        examples=["APP-00000786"],
+    )
+
+
+class GlobalAcademiaApplicationDetails(BaseModel):
+    app_id: Optional[str] = None
+    applicant_name: Optional[str] = None
+    university_name: Optional[str] = None
+    applied_programs: Optional[str] = None
+    stage: Optional[str] = None
+    status: Optional[str] = None
+    status_reason: Optional[str] = None
+    agency_name: Optional[str] = None
+    page_url: Optional[str] = None
+
+
+class GlobalAcademiaApplicationResponse(BaseModel):
+    success: bool
+    app_id: str
+    message: str
+    final_url: Optional[str] = None
+    application: Optional[GlobalAcademiaApplicationDetails] = None
+
+
 class StMaryLoginResponse(BaseModel):
     success: bool
     message: str
@@ -172,6 +210,42 @@ class StudyGroupApplicantResponse(BaseModel):
     message: str
     final_url: Optional[str] = None
     student: Optional[StudyGroupStudentDetails] = None
+
+
+class UniviveLoginResponse(BaseModel):
+    success: bool
+    message: str
+    final_url: Optional[str] = None
+
+
+class UniviveApplicationRequest(BaseModel):
+    ref_id: str = Field(
+        ...,
+        description="Univive application reference ID",
+        examples=["1211861"],
+    )
+
+
+class UniviveDocument(BaseModel):
+    name: Optional[str] = None
+    url: str
+    local_path: Optional[str] = None
+
+
+class UniviveApplicationDetails(BaseModel):
+    ref_id: Optional[str] = None
+    page_url: Optional[str] = None
+    enrollment_requirements: Optional[str] = None
+    enrollment_documents: Optional[str] = None
+    documents: List[UniviveDocument] = []
+
+
+class UniviveApplicationResponse(BaseModel):
+    success: bool
+    ref_id: str
+    message: str
+    final_url: Optional[str] = None
+    application: Optional[UniviveApplicationDetails] = None
 
 
 class ArdenApplicantRequest(BaseModel):
@@ -596,6 +670,74 @@ def _gus_login() -> GUSLoginResponse:
     )
 
 
+@app.post("/globalacademia/login", response_model=GlobalAcademiaLoginResponse)
+def globalacademia_login_post() -> GlobalAcademiaLoginResponse:
+    return _globalacademia_login()
+
+
+@app.get("/globalacademia/login", response_model=GlobalAcademiaLoginResponse)
+def globalacademia_login_get() -> GlobalAcademiaLoginResponse:
+    return _globalacademia_login()
+
+
+def _globalacademia_login() -> GlobalAcademiaLoginResponse:
+    try:
+        result = run_globalacademia(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return GlobalAcademiaLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/globalacademia/application", response_model=GlobalAcademiaApplicationResponse)
+def globalacademia_application_post(
+    body: GlobalAcademiaApplicationRequest,
+) -> GlobalAcademiaApplicationResponse:
+    return _globalacademia_application(body.app_id)
+
+
+@app.get(
+    "/globalacademia/application/{app_id}",
+    response_model=GlobalAcademiaApplicationResponse,
+)
+def globalacademia_application_get(app_id: str) -> GlobalAcademiaApplicationResponse:
+    return _globalacademia_application(app_id)
+
+
+def _globalacademia_application(app_id: str) -> GlobalAcademiaApplicationResponse:
+    try:
+        app_id = validate_globalacademia_app_id(app_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        result = run_globalacademia(app_id=app_id, keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    application = None
+    if result.student_details:
+        application = GlobalAcademiaApplicationDetails(**result.student_details)
+
+    return GlobalAcademiaApplicationResponse(
+        success=True,
+        app_id=app_id,
+        message=result.message,
+        final_url=result.final_url,
+        application=application,
+    )
+
+
 @app.post("/stmary/login", response_model=StMaryLoginResponse)
 def stmary_login_post() -> StMaryLoginResponse:
     return _stmary_login()
@@ -682,6 +824,69 @@ def _studygroup_open_applicant(student_id: str) -> StudyGroupApplicantResponse:
         message=result.message,
         final_url=result.final_url,
         student=student,
+    )
+
+
+@app.post("/univive/login", response_model=UniviveLoginResponse)
+def univive_login_post() -> UniviveLoginResponse:
+    return _univive_login()
+
+
+@app.get("/univive/login", response_model=UniviveLoginResponse)
+def univive_login_get() -> UniviveLoginResponse:
+    return _univive_login()
+
+
+def _univive_login() -> UniviveLoginResponse:
+    try:
+        result = run_univive(keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    return UniviveLoginResponse(
+        success=True,
+        message=result.message,
+        final_url=result.final_url,
+    )
+
+
+@app.post("/univive/application", response_model=UniviveApplicationResponse)
+def univive_application_post(body: UniviveApplicationRequest) -> UniviveApplicationResponse:
+    return _univive_application(body.ref_id)
+
+
+@app.get("/univive/application/{ref_id}", response_model=UniviveApplicationResponse)
+def univive_application_get(ref_id: str) -> UniviveApplicationResponse:
+    return _univive_application(ref_id)
+
+
+def _univive_application(ref_id: str) -> UniviveApplicationResponse:
+    try:
+        ref_id = validate_univive_ref_id(ref_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    try:
+        result = run_univive(ref_id=ref_id, keep_open=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.message)
+
+    application = None
+    if result.student_details:
+        application = UniviveApplicationDetails(**result.student_details)
+
+    return UniviveApplicationResponse(
+        success=True,
+        ref_id=ref_id,
+        message=result.message,
+        final_url=result.final_url,
+        application=application,
     )
 
 
